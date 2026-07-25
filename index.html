@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语跟读练习 - Unit 1</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; margin: 0; padding: 16px; background: #f5f5f7; min-height: 100vh; }
+        h1 { text-align: center; color: #333; margin: 0 0 8px 0; font-size: 22px; }
+        .subtitle { text-align: center; color: #888; font-size: 13px; margin-bottom: 12px; }
+        
+        .unit-nav { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+        .unit-btn { padding: 8px 16px; font-size: 14px; font-weight: 600; background: white; color: #555; border: 2px solid #ddd; border-radius: 20px; cursor: pointer; transition: all 0.2s; }
+        .unit-btn:hover { border-color: #4a90d9; color: #4a90d9; }
+        .unit-btn.active { background: #4a90d9; color: white; border-color: #4a90d9; }
+        .unit-btn:disabled { background: #f0f0f0; color: #aaa; border-color: #ddd; cursor: not-allowed; }
+        
+        .controls { background: white; padding: 12px 16px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 16px; }
+        .control-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+        .control-row label { font-weight: 600; font-size: 14px; color: #555; min-width: 70px; }
+        select { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; min-width: 200px; }
+        .speed-control { display: flex; align-items: center; gap: 10px; flex: 1; }
+        input[type="range"] { flex: 1; }
+        .speed-value { font-weight: 600; color: #4a90d9; min-width: 50px; }
+        
+        .play-all-btn { 
+            padding: 12px 32px; 
+            font-size: 15px; 
+            font-weight: 600; 
+            background: #34c759; 
+            color: white; 
+            border: none; 
+            border-radius: 25px; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            min-width: 160px; 
+        }
+        .play-all-btn:hover { background: #2eb350; }
+        .play-all-btn.playing { 
+            background: #dc3545; 
+            animation: pulse-red 1.5s infinite; 
+        }
+        @keyframes pulse-red { 
+            0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+        }
+        
+        .container { display: flex; gap: 16px; max-width: 100%; }
+        .left-panel, .right-panel { flex: 1; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+        .panel-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 16px; font-weight: 600; font-size: 15px; text-align: center; }
+        .right-panel .panel-header { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        .panel-content { flex: 1; overflow-y: auto; padding: 16px; }
+        
+        .paragraph { font-size: 16px; line-height: 2; color: #333; padding: 16px; }
+        .sentence-span { cursor: pointer; padding: 2px 0; border-radius: 4px; transition: all 0.2s; }
+        .sentence-span:hover { background: #e8f0fe; }
+        .sentence-span.playing { 
+            background: #d4e4fc; 
+            box-shadow: 0 2px 8px rgba(74, 144, 217, 0.3); 
+            border-radius: 6px; 
+            padding: 4px 6px; 
+        }
+        
+        .sentence-row-right { padding: 12px; margin: 8px 0; border-radius: 8px; background: #fafbfc; border-left: 3px solid #f5576c; }
+        .sentence-row-right.playing { background: #ffe8ec; border-left-color: #f093fb; }
+        .sentence-text-right { font-size: 15px; line-height: 1.7; color: #333; margin-bottom: 10px; }
+        .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+        .listen-btn { padding: 8px 12px; font-size: 13px; background: #4a90d9; color: white; border: none; border-radius: 20px; cursor: pointer; min-width: 44px; }
+        .listen-btn:hover { background: #3a7bc8; }
+        .record-btn { padding: 8px 12px; font-size: 13px; background: #f5576c; color: white; border: none; border-radius: 20px; cursor: pointer; min-width: 56px; }
+        .record-btn:hover { background: #e04458; }
+        .record-btn.recording { background: #dc3545; animation: pulse 1s infinite; }
+        .record-btn:disabled { background: #ccc; cursor: not-allowed; }
+        .playback-btn { padding: 8px 12px; font-size: 13px; background: #6c757d; color: white; border: none; border-radius: 20px; cursor: pointer; min-width: 44px; }
+        .playback-btn:hover { background: #5a6268; }
+        .playback-btn:disabled { background: #ccc; cursor: not-allowed; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        
+        .score-panel { margin-top: 10px; padding: 12px; background: #f8f9fa; border-radius: 8px; font-size: 13px; }
+        .score-overall { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+        .score-overall.good { color: #28a745; }
+        .score-overall.poor { color: #dc3545; }
+        .word-result { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+        .word-result.correct { background: #d4edda; color: #155724; }
+        .word-result.wrong { background: #f8d7da; color: #721c24; }
+        .word-result.missed { background: #fff3cd; color: #856404; }
+        .score-detail { margin-top: 8px; color: #666; font-size: 12px; }
+        
+        .hint { text-align: center; color: #888; font-size: 12px; margin-top: 12px; }
+        
+        @media (max-width: 768px) { 
+            .container { flex-direction: row !important; gap: 8px; }
+            .left-panel, .right-panel { min-width: 0; }
+            .panel-header { font-size: 13px; padding: 10px 8px; }
+            .paragraph { font-size: 14px; line-height: 1.8; padding: 12px; }
+            .sentence-row-right { padding: 10px; }
+            .sentence-text-right { font-size: 13px; line-height: 1.5; }
+            .listen-btn, .record-btn, .playback-btn { padding: 6px 10px; font-size: 12px; min-width: 36px; }
+            .unit-btn { padding: 6px 12px; font-size: 12px; }
+            .controls { padding: 10px 12px; }
+            .control-row { flex-direction: column; align-items: stretch; }
+            .control-row label { min-width: auto; }
+            select { min-width: auto; }
+            h1 { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🎙️ 英语跟读练习</h1>
+    <div class="subtitle">点击左侧句子聆听 | 右侧跟读录音并评分</div>
+
+    <div class="unit-nav">
+        <button class="unit-btn active" data-unit="1">Unit 1</button>
+        <button class="unit-btn" disabled data-unit="2">Unit 2</button>
+        <button class="unit-btn" disabled data-unit="3">Unit 3</button>
+        <button class="unit-btn" disabled data-unit="4">Unit 4</button>
+        <button class="unit-btn" disabled data-unit="5">Unit 5</button>
+        <button class="unit-btn" disabled data-unit="6">Unit 6</button>
+        <button class="unit-btn" disabled data-unit="7">Unit 7</button>
+        <button class="unit-btn" disabled data-unit="8">Unit 8</button>
+    </div>
+
+    <div class="controls">
+        <div class="control-row">
+            <label>发音语音：</label>
+            <select id="voiceSelect"></select>
+        </div>
+        <div class="control-row">
+            <label>朗读语速：</label>
+            <div class="speed-control">
+                <input type="range" id="speedSlider" min="0.3" max="2" step="0.1" value="0.85">
+                <span class="speed-value" id="speedValue">0.85x</span>
+            </div>
+        </div>
+        <div class="control-row" style="justify-content: center;">
+            <button class="play-all-btn" id="playAllBtn"></button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="left-panel">
+            <div class="panel-header">📖 点击句子聆听（再点停止）</div>
+            <div class="panel-content">
+                <div class="paragraph" id="leftParagraph"></div>
+            </div>
+        </div>
+        <div class="right-panel">
+            <div class="panel-header">🎤 跟读录音（自动评分）</div>
+            <div class="panel-content" id="rightContent"></div>
+        </div>
+    </div>
+
+    <div class="hint">💡 左侧点击句子朗读/停止；右侧点击喇叭重听，点击录音按钮跟读并评分，点击播放按钮回放录音。</div>
+
+    <script>
+    // ============================================================
+    //  英语跟读练习 - 完整版
+    //  修复：iPhone Edge 第二次录音失效问题
+    //  方案：全局单例流 + 每次新建 MediaRecorder
+    // ============================================================
+
+    // ===== 单元文本 =====
+    const unitTexts = {
+        1: `"He's a born artist. He's quiet, but his work shouts." This is how Wu Wei's best friend described him. Wu Wei's creative work impresses not only his friends but also the whole town. His sculptures for Sunshine Town Square have won high praise from the art community. "I've always enjoyed using my imagination to make great art," he said. "I want to keep sharing new, interesting work with people."
+Su Ming quit her job as an accountant five years ago and started working in sales for a big company. "I'm active and energetic, and I love working with people. But in my last job, I had to work with numbers most of the time." Su Ming is now the sales manager of the company. "I'm happy that I changed my job. This one suits me better," she added.
+Liu Hao, together with his team, has just completed the high-speed railway project connecting Sunshine Town to Tianjin. As the lead engineer, he is serious about his work and pays attention to every detail. "To us, a miss is as good as a mile. Any mistake may cost lives," said Mr Liu. One of his team members mentioned, "He always works to high standards, but he's modest and easy to work with."
+Fang Yuan, a doctor at Sunshine Hospital, is kind and patient. She loves her job very much. "I wanted to be a doctor when I was very young. I think nothing is more meaningful than helping the sick and saving lives," she explained. Working at a hospital can be tough. Doctors must be very careful at all times and often work long hours, but Ms Fang thinks it is worth it.`,
+        2: "Unit 2 内容待添加...",
+        3: "Unit 3 内容待添加...",
+        4: "Unit 4 内容待添加...",
+        5: "Unit 5 内容待添加...",
+        6: "Unit 6 内容待添加...",
+        7: "Unit 7 内容待添加...",
+        8: "Unit 8 内容待添加..."
+    };
+
+    // ===== 句子分割（引号内也按句号拆）=====
+    function splitBySentence(str) {
+        const sentences = [];
+        let current = '';
+        for (let i = 0; i < str.length; i++) {
+            const char = str[i];
+            if (char === '"') {
+                current += char;
+            } else if (char === '.') {
+                current += char;
+                const trimmed = current.trim();
+                if (trimmed) sentences.push(trimmed);
+                current = '';
+            } else {
+                current += char;
+            }
+        }
+        if (current.trim()) sentences.push(current.trim());
+        return sentences;
+    }
+
+    // ===== 语音合成 =====
+    const synth = window.speechSynthesis;
+    let voices = [];
+    let currentVoice = null;
+    let currentSpeed = 0.85;
+    let currentlyPlayingSpan = null;
+    let isPlayingAll = false;
+    let currentUnit = 1;
+    let currentSentences = [];
+    window.recordings = {};
+
+    // ===== 评分持久化（localStorage）=====
+    function getSavedScore(unit, index) {
+        const saved = localStorage.getItem('score_u' + unit + '_s' + index);
+        return saved ? JSON.parse(saved) : null;
+    }
+    function saveScore(unit, index, scoreData) {
+        localStorage.setItem('score_u' + unit + '_s' + index, JSON.stringify(scoreData));
+    }
+
+    // ===== 加载语音列表 =====
+    function loadVoices() {
+        voices = synth.getVoices();
+        const select = document.getElementById('voiceSelect');
+        select.innerHTML = '';
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '-1';
+        defaultOpt.textContent = '🔊 系统默认';
+        select.appendChild(defaultOpt);
+        ['Karen', 'Daniel', 'Moira', 'Rishi', 'Samantha'].forEach(function(name) {
+            const voice = voices.find(function(v) { return v.name.includes(name); });
+            if (voice) {
+                const opt = document.createElement('option');
+                opt.value = voices.indexOf(voice);
+                const flag = voice.lang.includes('AU') ? '🇦🇺' : voice.lang.includes('GB') ? '🇬🇧' : '🇺🇸';
+                opt.textContent = flag + ' ' + voice.name;
+                select.appendChild(opt);
+            }
+        });
+        if (select.options.length > 1) {
+            select.selectedIndex = 1;
+            currentVoice = voices[parseInt(select.options[1].value)];
+        }
+    }
+    if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    document.getElementById('voiceSelect').addEventListener('change', function(e) {
+        currentVoice = e.target.value === '-1' ? null : voices[parseInt(e.target.value)];
+    });
+
+    document.getElementById('speedSlider').addEventListener('input', function(e) {
+        currentSpeed = parseFloat(e.target.value);
+        document.getElementById('speedValue').textContent = currentSpeed.toFixed(2) + 'x';
+    });
+
+    function speak(text, onEnd) {
+        synth.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.voice = currentVoice;
+        u.rate = currentSpeed;
+        u.pitch = 1;
+        if (onEnd) u.onend = onEnd;
+        synth.speak(u);
+    }
+
+    // ===== 单元切换 =====
+    document.querySelectorAll('.unit-btn').forEach(function(btn) {
+        if (btn.disabled) return;
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.unit-btn').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            synth.cancel();
+            isPlayingAll = false;
+            document.getElementById('playAllBtn').classList.remove('playing');
+            currentUnit = parseInt(btn.dataset.unit);
+            loadUnit(currentUnit);
+        });
+    });
+
+    function loadUnit(unit) {
+        const text = unitTexts[unit] || '';
+        currentSentences = splitBySentence(text);
+        renderLeftPanel();
+        renderRightPanel();
+    }
+
+    // ===== 左栏渲染 =====
+    function renderLeftPanel() {
+        const container = document.getElementById('leftParagraph');
+        let html = '';
+        currentSentences.forEach(function(sentence, idx) {
+            html += '<span class="sentence-span" data-index="' + idx + '">' + sentence + ' </span>';
+        });
+        container.innerHTML = html;
+
+        container.querySelectorAll('.sentence-span').forEach(function(span) {
+            span.addEventListener('click', function() {
+                const idx = parseInt(span.dataset.index);
+                // 正在播放这句 → 停止
+                if (currentlyPlayingSpan === span) {
+                    synth.cancel();
+                    span.classList.remove('playing');
+                    currentlyPlayingSpan = null;
+                    return;
+                }
+                // 停止其他，播放当前
+                document.querySelectorAll('.sentence-span').forEach(function(s) { s.classList.remove('playing'); });
+                currentlyPlayingSpan = span;
+                span.classList.add('playing');
+                speak(currentSentences[idx], function() {
+                    span.classList.remove('playing');
+                    if (currentlyPlayingSpan === span) currentlyPlayingSpan = null;
+                });
+            });
+        });
+    }
+
+    // ===== 右栏渲染 =====
+    function renderRightPanel() {
+        const container = document.getElementById('rightContent');
+        let html = '';
+        currentSentences.forEach(function(sentence, idx) {
+            const saved = getSavedScore(currentUnit, idx);
+            let scoreHtml;
+            if (saved) {
+                const cls = saved.overall >= 80 ? 'good' : 'poor';
+                let wordHtml = '';
+                saved.wordScores.forEach(function(w) {
+                    wordHtml += '<span class="word-result ' + w.status + '">' + w.word + '</span>';
+                });
+                scoreHtml = '<div class="score-overall ' + cls + '">' + saved.emoji + ' ' + saved.overall + '/100</div>' +
+                            '<div>' + wordHtml + '</div>' +
+                            '<div class="score-detail">' + saved.details + '</div>';
+            } else {
+                scoreHtml = '<div class="score-overall" style="color:#999;">未录音</div>';
+            }
+            html += '<div class="sentence-row-right" id="row-' + idx + '">' +
+                    '<div style="width:100%;">' +
+                        '<div class="sentence-text-right">' + sentence + '</div>' +
+                        '<div class="btn-group">' +
+                            '<button class="listen-btn" data-index="' + idx + '">🔊</button>' +
+                            '<button class="record-btn" data-index="' + idx + '">🎤</button>' +
+                            '<button class="playback-btn" data-index="' + idx + '" disabled>🔊</button>' +
+                        '</div>' +
+                        '<div class="score-panel" id="score-' + idx + '">' + scoreHtml + '</div>' +
+                    '</div></div>';
+        });
+        container.innerHTML = html;
+
+        // 喇叭按钮
+        container.querySelectorAll('.listen-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const idx = parseInt(btn.dataset.index);
+                document.querySelectorAll('.sentence-row-right').forEach(function(r) { r.classList.remove('playing'); });
+                document.getElementById('row-' + idx).classList.add('playing');
+                speak(currentSentences[idx], function() {
+                    document.getElementById('row-' + idx).classList.remove('playing');
+                });
+            });
+        });
+
+        // 录音按钮
+        container.querySelectorAll('.record-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                Recorder.start(parseInt(btn.dataset.index), btn);
+            });
+        });
+
+        // 回放按钮
+        container.querySelectorAll('.playback-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                const idx = parseInt(btn.dataset.index);
+                const audio = window.recordings[idx];
+                if (audio) {
+                    audio.currentTime = 0;
+                    audio.play().catch(function(e) { console.error('播放失败:', e); });
+                }
+            });
+        });
+    }
+
+    // ===== 连续朗读 =====
+    const playAllBtn = document.getElementById('playAllBtn');
+    playAllBtn.addEventListener('click', function() {
+        if (isPlayingAll) {
+            synth.cancel();
+            isPlayingAll = false;
+            playAllBtn.classList.remove('playing');
+            document.querySelectorAll('.sentence-span').forEach(function(s) { s.classList.remove('playing'); });
+            return;
+        }
+        isPlayingAll = true;
+        playAllBtn.classList.add('playing');
+        let idx = 0;
+        function playNext() {
+            if (!isPlayingAll || idx >= currentSentences.length) {
+                isPlayingAll = false;
+                playAllBtn.classList.remove('playing');
+                document.querySelectorAll('.sentence-span').forEach(function(s) { s.classList.remove('playing'); });
+                return;
+            }
+            document.querySelectorAll('.sentence-span').forEach(function(s) { s.classList.remove('playing'); });
+            const span = document.querySelector('.sentence-span[data-index="' + idx + '"]');
+            if (span) span.classList.add('playing');
+            speak(currentSentences[idx], function() {
+                idx++;
+                playNext();
+            });
+        }
+        playNext();
+    });
+
+    // ============================================================
+    //  录音管理器（核心修复：全局单例流 + 每次新建 MediaRecorder）
+    // ============================================================
+    const Recorder = {
+        // ---- 全局唯一的流和轨道（永不关闭）----
+        globalStream: null,
+        globalTrack: null,
+        isInitializing: false,
+
+        // ---- 当前录音会话 ----
+        mediaRecorder: null,
+        audioChunks: [],
+        isRecording: false,
+        btn: null,
+        index: -1,
+        recognizedText: '',
+        silenceTimer: null,
+
+        // ---- 语音识别 ----
+        recognition: null,
+
+        // ===== 步骤1：确保全局流存在（只取一次）=====
+        ensureStream: function() {
+            var self = this;
+            return new Promise(function(resolve) {
+                // 已有有效流
+                if (self.globalStream && self.globalTrack && self.globalTrack.readyState === 'live') {
+                    resolve(true);
+                    return;
+                }
+                // 正在初始化中，等待
+                if (self.isInitializing) {
+                    var checkInterval = setInterval(function() {
+                        if (self.globalStream && self.globalTrack && self.globalTrack.readyState === 'live') {
+                            clearInterval(checkInterval);
+                            resolve(true);
+                        } else if (!self.isInitializing) {
+                            clearInterval(checkInterval);
+                            resolve(false);
+                        }
+                    }, 100);
+                    return;
+                }
+                // 首次获取
+                self.isInitializing = true;
+                navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    }
+                }).then(function(stream) {
+                    self.globalStream = stream;
+                    self.globalTrack = stream.getAudioTracks()[0];
+                    // 监听轨道意外结束
+                    self.globalTrack.onended = function() {
+                        self.globalStream = null;
+                        self.globalTrack = null;
+                    };
+                    self.isInitializing = false;
+                    resolve(true);
+                }).catch(function(err) {
+                    console.error('麦克风获取失败:', err);
+                    self.isInitializing = false;
+                    resolve(false);
+                });
+            });
+        },
+
+        // ===== 步骤2：开始录音 =====
+        start: function(index, button) {
+            var self = this;
+
+            // 如果正在录音，先停掉
+            if (self.isRecording) {
+                self.stop();
+                return;
+            }
+
+            self.ensureStream().then(function(ok) {
+                if (!ok) {
+                    alert('无法访问麦克风。请在 iPhone 的 设置→Edge→麦克风 中开启权限。');
+                    return;
+                }
+
+                self.index = index;
+                self.btn = button;
+                self.audioChunks = [];
+                self.recognizedText = '';
+                self.isRecording = true;
+
+                // UI 状态
+                button.classList.add('recording');
+                button.textContent = '⏹';
+
+                // 启用音频轨道
+                if (self.globalTrack) self.globalTrack.enabled = true;
+
+                // ===== 全新创建 MediaRecorder（关键！不复用旧实例）=====
+                var mimeType = 'audio/ogg';
+                if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+                    mimeType = 'audio/webm;codecs=opus';
+                } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+                    mimeType = 'audio/mp4';
+                }
+
+                self.mediaRecorder = new MediaRecorder(self.globalStream, { mimeType: mimeType });
+
+                self.mediaRecorder.ondataavailable = function(e) {
+                    if (e.data && e.data.size > 0) {
+                        self.audioChunks.push(e.data);
+                    }
+                };
+
+                self.mediaRecorder.onstop = function() {
+                    // 禁用轨道（不断流！）
+                    if (self.globalTrack) self.globalTrack.enabled = false;
+
+                    // 创建回放
+                    if (self.audioChunks.length > 0) {
+                        var blob = new Blob(self.audioChunks, { type: mimeType });
+                        var url = URL.createObjectURL(blob);
+                        var audio = new Audio(url);
+                        window.recordings[self.index] = audio;
+                        var pb = document.querySelector('.playback-btn[data-index="' + self.index + '"]');
+                        if (pb) pb.disabled = false;
+                    }
+
+                    self.finish();
+                };
+
+                // 启动录音（每100ms产出数据）
+                self.mediaRecorder.start(100);
+
+                // 30秒超时自动停止
+                self.silenceTimer = setTimeout(function() { self.stop(); }, 30000);
+
+                // ===== 启动语音识别 =====
+                var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SR) {
+                    self.recognition = new SR();
+                    self.recognition.continuous = true;
+                    self.recognition.interimResults = false;
+                    self.recognition.lang = 'en-US';
+
+                    self.recognition.onresult = function(e) {
+                        for (var i = e.resultIndex; i < e.results.length; i++) {
+                            if (e.results[i].isFinal) {
+                                self.recognizedText += e.results[i][0].transcript;
+                            }
+                        }
+                    };
+                    self.recognition.onend = function() { /* 不在这里停录音 */ };
+                    self.recognition.onerror = function() {};
+                    try { self.recognition.start(); } catch(e) {}
+                }
+            });
+        },
+
+        // ===== 步骤3：停止录音 =====
+        stop: function() {
+            clearTimeout(this.silenceTimer);
+            if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+                this.mediaRecorder.stop(); // 触发 onstop
+            }
+            if (this.recognition) {
+                try { this.recognition.stop(); } catch(e) {}
+                this.recognition = null;
+            }
+        },
+
+        // ===== 步骤4：清理并评分 =====
+        finish: function() {
+            if (this.btn) {
+                this.btn.classList.remove('recording');
+                this.btn.textContent = '🎤';
+            }
+
+            var idx = this.index;
+            var recognized = this.recognizedText;
+
+            // 重置状态
+            this.btn = null;
+            this.index = -1;
+            this.audioChunks = [];
+            this.recognizedText = '';
+            this.mediaRecorder = null;
+            this.isRecording = false;
+
+            // 评分
+            if (idx >= 0 && currentSentences[idx]) {
+                var target = currentSentences[idx];
+                var score = calculateScore(target, recognized || '');
+                saveScore(currentUnit, idx, score);
+                displayScore(idx, score, recognized);
+            }
+        }
+    };
+
+    // ===== 评分计算 =====
+    function calculateScore(target, recognized) {
+        var targetWords = target.toLowerCase().split(/\s+/).map(function(w) { return w.replace(/[^a-z']/g, ''); }).filter(function(w) { return w; });
+        var recogWords = recognized.toLowerCase().split(/\s+/).map(function(w) { return w.replace(/[^a-z']/g, ''); }).filter(function(w) { return w; });
+
+        if (recogWords.length === 0) {
+            return {
+                overall: 20,
+                wordScores: targetWords.map(function(w) { return { word: w, status: 'missed', score: 0 }; }),
+                details: '未检测到语音，请重试',
+                emoji: '💪'
+            };
+        }
+
+        // 编辑距离
+        var n = targetWords.length, m = recogWords.length;
+        var dp = [];
+        for (var i = 0; i <= n; i++) {
+            dp[i] = [];
+            for (var j = 0; j <= m; j++) dp[i][j] = 0;
+        }
+        for (var i = 0; i <= n; i++) dp[i][0] = i;
+        for (var j = 0; j <= m; j++) dp[0][j] = j;
+        for (var i = 1; i <= n; i++) {
+            for (var j = 1; j <= m; j++) {
+                var cost = targetWords[i-1] === recogWords[j-1] ? 0 : 1;
+                dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+cost);
+            }
+        }
+        var accuracy = 1 - dp[n][m] / Math.max(n, m);
+        var overall = Math.max(20, Math.round(accuracy * 100));
+
+        var wordScores = targetWords.map(function(w, i) {
+            var found = recogWords.indexOf(w) >= 0;
+            var status = found ? 'correct' : (i < recogWords.length ? 'wrong' : 'missed');
+            return { word: w, status: status, score: found ? 100 : 0 };
+        });
+
+        var emoji = overall >= 80 ? '🌟' : overall >= 60 ? '👍' : '💪';
+        return { overall: overall, wordScores: wordScores, details: Math.round(accuracy*100) + '% 准确率', emoji: emoji };
+    }
+
+    // ===== 显示评分 =====
+    function displayScore(index, score, recognized) {
+        var panel = document.getElementById('score-' + index);
+        if (!panel) return;
+        var cls = score.overall >= 80 ? 'good' : 'poor';
+        var html = '<div class="score-overall ' + cls + '">' + score.emoji + ' ' + score.overall + '/100</div>';
+        score.wordScores.forEach(function(w) {
+            html += '<span class="word-result ' + w.status + '">' + w.word + '</span>';
+        });
+        html += '<div class="score-detail">' + score.details + '</div>';
+        if (recognized) html += '<div class="score-detail">你说："' + recognized + '"</div>';
+        panel.innerHTML = html;
+    }
+
+    // ===== 初始化 =====
+    loadUnit(1);
+    </script>
+</body>
+</html>
